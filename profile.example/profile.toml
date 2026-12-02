@@ -1,0 +1,66 @@
+# Launchpad profile. Keep this in a PRIVATE repository: it names your machines and projects.
+# Every key under [settings] is optional; the values shown are the defaults unless noted.
+
+[identity]
+name = "Ada Lovelace"
+email = "ada@users.noreply.github.com"
+github = "ada"
+
+[naming]
+# `launchpad setup` suggests <prefix>01, <prefix>02, … for new machines.
+prefix = "mac-"
+
+# Applies to every machine. A [machines.<name>] table overrides any of it:
+# tables merge key by key, arrays replace.
+[settings]
+role = "workstation"          # or "headless": no sleep, restart after power loss, key-only SSH
+# tailscale = "app"           # "daemon" (runs before login; the default for headless), "app" or "none"
+
+[settings.modules]
+agents = true                 # Claude Code and Codex
+t3 = true                     # T3 Code CLI and background service
+rust = true
+xcode = true
+android = false
+vscode = true
+orbstack = true
+projects = true               # clone projects.txt into ~/Developer
+
+[settings.t3]
+lan = true                    # reachable on the LAN and tailnet; pairing still required
+connect = false               # T3's hosted relay with a T3 account
+
+[settings.runtimes]           # global mise tools; projects pin their own
+node = "lts"
+bun = "latest"
+python = "3.14"
+uv = "latest"
+
+[settings.xcode]
+version = "latest"            # or an exact version such as "26.2"
+platforms = ["iOS"]
+
+[settings.android]
+api = 36
+image = "google_apis"
+avd = "launchpad"
+device = "pixel_8"
+
+[settings.vscode]
+extensions = ["biomejs.biome", "redhat.vscode-yaml"]
+
+[settings.vscode.settings]    # merged over Launchpad's quiet defaults
+"editor.formatOnSave" = true
+
+[settings.brew]               # extra Homebrew packages for every machine
+formulae = []
+casks = []
+taps = []
+
+# One table per machine. `launchpad setup` adds these for you.
+[machines.mac-01]
+role = "headless"
+network = { lan_address = "192.168.1.20", jump = "you@jump-host" }
+
+[machines.mac-01.modules]
+android = true

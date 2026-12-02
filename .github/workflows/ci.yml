@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - name: Read-only plan against the example profile
+        run: bun src/cli.ts plan
+        env:
+          LAUNCHPAD_PROFILE_DIR: profile.example
+          LAUNCHPAD_MACHINE: mac-01
+          LAUNCHPAD_STATE_DIR: ${{ runner.temp }}/launchpad-state
+      - name: Shellcheck
+        run: mise exec shellcheck@latest -- shellcheck -s sh bootstrap.sh
+      - name: Secret scan
+        run: mise exec gitleaks@latest -- gitleaks git --redact --verbose .

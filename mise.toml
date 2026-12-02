@@ -1,0 +1,3 @@
+# The Bun version Launchpad itself runs on. Projects pin their own versions.
+[tools]
+bun = "1.4.5"

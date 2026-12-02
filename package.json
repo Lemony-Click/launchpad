@@ -1,0 +1,36 @@
+{
+	"name": "launchpad",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Reproducible setup for macOS development machines.",
+	"license": "MIT",
+	"homepage": "https://github.com/Lemony-Click/launchpad#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Lemony-Click/launchpad.git"
+	},
+	"bugs": {
+		"url": "https://github.com/Lemony-Click/launchpad/issues"
+	},
+	"type": "module",
+	"engines": {
+		"bun": ">=1.4"
+	},
+	"bin": {
+		"launchpad": "src/cli.ts"
+	},
+	"scripts": {
+		"check": "biome check . && tsc --noEmit && bun test",
+		"fmt": "biome check --write .",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@clack/prompts": "1.9.0",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.9",
+		"@types/bun": "1.4.5",
+		"typescript": "7.0.2"
+	}
+}
