@@ -39,7 +39,7 @@ describe("profile", () => {
 		const settings = resolveSettings(parseProfile(minimal), "anything");
 		expect(settings.role).toBe("workstation");
 		expect(settings.tailscale).toBe("app");
-		expect(settings.t3).toEqual({ lan: true, connect: false });
+		expect(settings.t3).toEqual({ lan: true, connect: false, channel: "stable" });
 		expect(settings.runtimes.node).toBe("lts");
 	});
 

@@ -29,6 +29,7 @@ projects = true               # clone projects.txt into ~/Developer
 [settings.t3]
 lan = true                    # reachable on the LAN and tailnet; pairing still required
 connect = false               # T3's hosted relay with a T3 account
+channel = "stable"            # or "nightly" / "preview"; machines that move threads between them must match
 
 [settings.runtimes]           # global mise tools; projects pin their own
 node = "lts"

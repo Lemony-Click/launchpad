@@ -40,6 +40,8 @@ export const settingsSchema = z
 				lan: z.boolean().default(true),
 				/** T3 Connect: reach this machine through T3's hosted relay with a T3 account. */
 				connect: z.boolean().default(false),
+				/** Release train. Every machine that moves threads between each other should match. */
+				channel: z.enum(["stable", "nightly", "preview"]).default("stable"),
 			})
 			.strict()
 			.prefault({}),

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { unlockTarget } from "../src/commands/maintenance.ts";
 import { parseGitStatus } from "../src/commands/projects.ts";
 import { collectPackages } from "../src/core/engine.ts";
-import { t3UpArgs } from "../src/modules/agents.ts";
+import { t3Channel, t3UpArgs } from "../src/modules/agents.ts";
 import { hasXcodeVersion, newestXcode } from "../src/modules/apple.ts";
 import { renderVscodeSettings } from "../src/modules/apps.ts";
 import { renderGitConfig } from "../src/modules/git.ts";
@@ -114,6 +114,12 @@ describe("renderers", () => {
 		expect(text).toContain("signingkey = /Users/ada/.ssh/id_ed25519.pub");
 		expect(text).toContain("format = ssh");
 		expect(text).toContain("email = ada@example.com");
+	});
+
+	test("t3 release channel from its version", () => {
+		expect(t3Channel("t3 v0.1.14-nightly.20261202.5624")).toBe("nightly");
+		expect(t3Channel("t3 v0.1.13")).toBe("stable");
+		expect(t3Channel("t3 v0.2.0-preview.3")).toBe("preview");
 	});
 
 	test("t3 up arguments mirror the profile", () => {

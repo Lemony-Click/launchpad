@@ -79,6 +79,13 @@ interface T3Status {
 	lan?: { enabled?: boolean };
 }
 
+/** `t3 v0.1.14-nightly.20261202.5624` → nightly; a plain version is stable. */
+export function t3Channel(version: string): "stable" | "nightly" | "preview" {
+	if (/-nightly\b/.test(version)) return "nightly";
+	if (/-preview\b/.test(version)) return "preview";
+	return "stable";
+}
+
 export function t3UpArgs(settings: Context["settings"]): string[] {
 	return ["up", settings.t3.lan ? "--lan" : "--no-lan", settings.t3.connect ? "--connect" : "--no-connect", "--yes"];
 }
@@ -92,12 +99,23 @@ export const t3: Module = {
 		return [
 			{
 				id: "t3.cli",
-				title: "t3 command installed",
+				title: `t3 command installed (${ctx.settings.t3.channel})`,
 				async check() {
-					return { ok: await exists(bin) };
+					if (!(await exists(bin))) return { ok: false, detail: "not installed" };
+					const version = (await ctx.sh.run([bin, "--version"])).stdout.trim();
+					const channel = t3Channel(version);
+					return channel === ctx.settings.t3.channel
+						? { ok: true, detail: version }
+						: { ok: false, detail: `${version} is ${channel}` };
 				},
 				async apply() {
-					await runInstaller(ctx, "https://t3.codes/install.sh", "sh");
+					const { channel } = ctx.settings.t3;
+					if (!(await exists(bin))) {
+						await runInstaller(ctx, "https://t3.codes/install.sh", "sh", { T3CODE_CHANNEL: channel });
+						return;
+					}
+					// Switching trains restarts the background service; running agent turns stop.
+					await runOk(ctx.sh, [bin, "update", "--channel", channel, "--yes"]);
 				},
 			},
 			{
