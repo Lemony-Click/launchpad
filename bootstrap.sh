@@ -27,9 +27,18 @@ main() {
 		exit 1
 	}
 
-	# When piped from curl, stdin is this script; prompts must read the terminal instead.
-	# /dev/tty can exist without a controlling terminal, so try to open it.
-	if [ -t 0 ]; then TTY=/dev/stdin; elif (: </dev/tty) 2>/dev/null; then TTY=/dev/tty; else TTY=''; fi
+	# When piped from curl, stdin is this script, so prompts must read the terminal instead.
+	# Use the terminal's own device (/dev/ttys…), not /dev/tty: Bun can't watch /dev/tty
+	# for input on macOS (kqueue returns EINVAL), and setup's prompts would crash.
+	if [ -t 0 ]; then
+		TTY=/dev/stdin
+	else
+		tty_name="$(ps -o tty= -p "$$" 2>/dev/null | tr -d ' ')"
+		case "$tty_name" in
+		'' | '?' | '??') TTY='' ;;
+		*) if (: <"/dev/$tty_name") 2>/dev/null; then TTY="/dev/$tty_name"; else TTY=''; fi ;;
+		esac
+	fi
 
 	[ "$(uname -s)" = Darwin ] || fail "Launchpad is for macOS."
 	[ "$(uname -m)" = arm64 ] || fail "Launchpad supports Apple silicon Macs only."
