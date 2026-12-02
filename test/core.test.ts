@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { type Module, runModules, type Step } from "../src/core/engine.ts";
 import { managedBlock, managedFile, render, upsertBlock } from "../src/core/files.ts";
 import { addProject, normalizeRepo, parseProjects, removeProject } from "../src/core/projects.ts";
+import { withToolPath } from "../src/core/shell.ts";
 import { fakeContext, silent } from "./helpers.ts";
 
 describe("files", () => {
@@ -160,5 +161,17 @@ describe("engine", () => {
 			silent,
 		);
 		expect(reports.map((r) => r.step.id)).toEqual(["m.b"]);
+	});
+});
+
+describe("tool path", () => {
+	test("adds Homebrew and ~/.local/bin in front, once", () => {
+		expect(withToolPath("/usr/bin:/bin", "/Users/a")).toBe(
+			"/Users/a/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/bin:/bin",
+		);
+		expect(withToolPath("/opt/homebrew/bin:/usr/bin", "/Users/a")).toBe(
+			"/Users/a/.local/bin:/opt/homebrew/sbin:/opt/homebrew/bin:/usr/bin",
+		);
+		expect(withToolPath(undefined, "/h").endsWith("/usr/bin:/bin:/usr/sbin:/sbin")).toBe(true);
 	});
 });

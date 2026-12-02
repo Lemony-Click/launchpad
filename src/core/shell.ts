@@ -89,3 +89,13 @@ export async function interactiveOk(sh: Shell, cmd: string[], opts?: RunOptions)
 export async function succeeds(sh: Shell, cmd: string[], opts?: RunOptions): Promise<boolean> {
 	return (await sh.run(cmd, opts)).code === 0;
 }
+
+/**
+ * Launchpad must find Homebrew and user-installed tools even when started from an SSH
+ * command or launchd, where no login profile has set PATH.
+ */
+export function withToolPath(path: string | undefined, home: string): string {
+	const wanted = [`${home}/.local/bin`, "/opt/homebrew/bin", "/opt/homebrew/sbin"];
+	const current = (path ?? "/usr/bin:/bin:/usr/sbin:/sbin").split(":").filter(Boolean);
+	return [...wanted.filter((dir) => !current.includes(dir)), ...current].join(":");
+}

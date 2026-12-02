@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { homedir } from "node:os";
 import { parseArgs } from "node:util";
 import pkg from "../package.json" with { type: "json" };
 import { converge } from "./commands/converge.ts";
@@ -7,7 +8,7 @@ import { projectsCommand } from "./commands/projects.ts";
 import { setupCommand } from "./commands/setup.ts";
 import { NotSetUpError } from "./core/context.ts";
 import { ProfileError } from "./core/profile.ts";
-import { CommandError } from "./core/shell.ts";
+import { CommandError, withToolPath } from "./core/shell.ts";
 
 const help = `Launchpad ${pkg.version}: set up and keep up a Mac for development.
 
@@ -31,6 +32,7 @@ Options:
   --version, --help`;
 
 async function main(argv: string[]): Promise<number> {
+	process.env.PATH = withToolPath(process.env.PATH, process.env.HOME ?? homedir());
 	const { values, positionals } = parseArgs({
 		args: argv,
 		allowPositionals: true,
