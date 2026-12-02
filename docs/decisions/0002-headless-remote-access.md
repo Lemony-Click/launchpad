@@ -26,4 +26,4 @@ FileVault off with automatic login brings everything back unattended, but expose
 
 Does an SSH pre-boot unlock land in a logged-in session (LaunchAgents running) or at the login window? If it's the login window, one Screen Sharing login is needed after an unplanned restart. Record the answer in the runbook after the first test.
 
-gh, Claude Code and `xcodes` keep credentials in the login keychain. After a restart with no GUI login, an SSH session may find the keychain locked, so `git push` from SSH would fail even though T3, running in the GUI session, works. Test both on first hardware. If SSH-only use matters, `gh auth login --insecure-storage` keeps the GitHub token in a mode-600 file on the FileVault-encrypted disk instead.
+Keychain: answered on first hardware (2026-12-02). Over SSH the login keychain isn't available, so `gh` stores its token in `~/.config/gh/hosts.yml` (mode 600) on the FileVault-encrypted disk. SSH sessions and T3 can therefore use GitHub regardless of a GUI login. Claude Code and Codex signed in over SSH without the keychain as well.

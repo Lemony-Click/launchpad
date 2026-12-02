@@ -78,9 +78,18 @@ describe("profile", () => {
 	});
 
 	test("appended machines parse", () => {
-		const text = appendMachine(minimal, "mac-07", "headless");
-		const profile = parseProfile(text);
-		expect(resolveSettings(profile, "mac-07").role).toBe("headless");
+		const text = appendMachine(minimal, "mac-07", {
+			role: "headless",
+			modules: { android: true, xcode: false },
+			network: { lan_address: "192.168.1.30", jump: "me@gw" },
+		});
+		const settings = resolveSettings(parseProfile(text), "mac-07");
+		expect(settings.role).toBe("headless");
+		expect(settings.modules.android).toBe(true);
+		expect(settings.modules.xcode).toBe(false);
+		expect(settings.network).toEqual({ lan_address: "192.168.1.30", jump: "me@gw" });
+		const bare = resolveSettings(parseProfile(appendMachine(minimal, "mac-08", { role: "workstation" })), "mac-08");
+		expect(bare.modules.xcode).toBe(true);
 	});
 
 	test("machine names are valid hostnames", () => {

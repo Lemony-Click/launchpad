@@ -3,7 +3,7 @@ import * as p from "@clack/prompts";
 import { z } from "zod";
 import { profileDir, readLocalConfig, root, writeLocalConfig } from "../core/context.ts";
 import { readText } from "../core/files.ts";
-import { isValidMachineName, parseProfile, suggestMachineName } from "../core/profile.ts";
+import { isValidMachineName, parseProfile, resolveSettings, suggestMachineName } from "../core/profile.ts";
 import {
 	appendMachine,
 	cloneProfile,
@@ -164,7 +164,37 @@ async function ensureMachine(existing?: string): Promise<string> {
 		],
 	});
 	bail(role);
-	await Bun.write(path, appendMachine(text, typed, role as "headless" | "workstation"));
+	// Offer every module, starting from the profile's shared choices; record only the differences.
+	const shared = resolveSettings(profile).modules as Record<string, boolean>;
+	const chosen = await p.multiselect({
+		message: "Modules for this Mac (space toggles, enter confirms)",
+		options: Object.keys(shared).map((id) => ({ value: id, label: id })),
+		initialValues: Object.keys(shared).filter((id) => shared[id]),
+		required: false,
+	});
+	if (p.isCancel(chosen)) bail(chosen);
+	const picked = new Set(chosen as string[]);
+	const modules = Object.fromEntries(
+		Object.keys(shared)
+			.filter((id) => picked.has(id) !== shared[id])
+			.map((id) => [id, picked.has(id)]),
+	);
+	let network: { lan_address?: string; jump?: string } | undefined;
+	if (role === "headless") {
+		const detected = (await sh.run(["ipconfig", "getifaddr", "en0"])).stdout.trim();
+		const lan = await p.text({
+			message: "This Mac's LAN address, for remote FileVault unlock (reserve it on your router)",
+			initialValue: detected,
+		});
+		bail(lan);
+		const jump = await p.text({
+			message: "SSH jump host on the LAN that you can reach from away, for example user@host (optional)",
+			initialValue: "",
+		});
+		bail(jump);
+		network = { lan_address: lan.trim() || undefined, jump: jump.trim() || undefined };
+	}
+	await Bun.write(path, appendMachine(text, typed, { role: role as "headless" | "workstation", modules, network }));
 	parseProfile((await readText(path)) ?? "");
 	await commitProfile(sh, dir, profile.identity, `Add machine ${typed}`, ["profile.toml"]);
 	p.log.success(`Added ${typed} to your profile.`);

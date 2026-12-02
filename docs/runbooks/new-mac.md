@@ -28,30 +28,34 @@ From now on, the monitor and keyboard are optional.
 
 ## 3. Bootstrap and setup
 
+_laptop_: run the bootstrap over SSH. Keep `-t`: setup asks questions and needs a terminal.
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Lemony-Click/launchpad/main/bootstrap.sh | sh
+ssh -t you@<mac-ip> 'curl -fsSL https://raw.githubusercontent.com/Lemony-Click/launchpad/main/bootstrap.sh | sh'
 ```
 
 `launchpad setup` then:
 
-1. Signs in to GitHub (device code: open the link on any device).
-2. Clones your profile, or creates it as a private repository.
-3. Asks which machine this is and suggests the next free name, for example `mac-02`.
+1. Signs in to GitHub (device code: open the link on any device). Over SSH the keychain is unavailable, so `gh` keeps its token in `~/.config/gh/hosts.yml` (mode 600, on the FileVault-encrypted disk).
+2. Clones your profile, or creates it as a private repository. For a new profile it asks for your commit name and email and a machine **prefix**: enter only the prefix, such as `mac-`, not a full name.
+3. Asks which machine this is and suggests the next free name, for example `mac-02`. For a new machine it asks:
+   - its role;
+   - which modules it gets;
+   - for a headless Mac, its LAN address and an optional jump host, so `launchpad unlock` works from anywhere.
 4. Shows the plan and applies it. Expect these prompts:
    - your password for sudo, once;
    - Tailscale: open the printed URL to add the machine;
-   - Xcode: your Apple developer account and a 2FA code;
+   - Xcode: your Apple developer account and a 2FA code, then a long download;
    - Claude Code and Codex: device or URL sign-ins.
 
-If anything is interrupted, run `launchpad apply` again; it picks up where it stopped.
+If anything is interrupted or a step fails, run `ssh -t you@<mac-ip> launchpad apply` again; it picks up where it stopped. A mistake in the profile is fixed by editing `profile.toml` in the profile repository and pushing.
 
 ## 4. Finish by hand
 
 `launchpad doctor` lists what's left. Usually:
 
 - Tailscale admin console: disable key expiry for the machine.
-- T3: pair your laptop and phone. On the Mac, run `t3 pair` and open the link; or use `t3 pair --tailscale` for HTTPS through Tailscale.
-- Profile: for a headless Mac, add `network = { lan_address = "<mac-ip>", jump = "<user>@<lan host reachable over Tailscale>" }` under its `[machines.<name>]` so `launchpad unlock` works from anywhere.
+- T3: pair your laptop and phone. Run `ssh -t you@<mac-ip> t3 pair` and open the link or QR code on each device. `t3 pair --tailscale` gives an HTTPS link instead, but needs HTTPS certificates turned on for the tailnet (Tailscale admin console → DNS). That publishes certificate names in public certificate-transparency logs.
 
 ## 5. Prove it
 

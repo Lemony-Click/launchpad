@@ -122,11 +122,29 @@ export async function isGitRepo(dir: string): Promise<boolean> {
 	return exists(join(dir, ".git"));
 }
 
+export interface NewMachine {
+	role: "headless" | "workstation";
+	/** Only modules that differ from the profile's shared settings. */
+	modules?: Record<string, boolean>;
+	/** For headless machines: how `launchpad unlock` reaches the pre-boot screen. */
+	network?: { lan_address?: string; jump?: string };
+}
+
 /** Append a machine section to profile.toml text. Comments and layout elsewhere stay untouched. */
-export function appendMachine(toml: string, name: string, role: "headless" | "workstation"): string {
-	const extra =
-		role === "headless"
-			? `role = "headless"\n# lan_address lets \`launchpad unlock\` reach the pre-boot FileVault screen.\n# network = { lan_address = "192.168.1.20", jump = "user@jump-host" }\n`
-			: `role = "workstation"\n`;
-	return `${toml.trimEnd()}\n\n[machines.${name}]\n${extra}`;
+export function appendMachine(toml: string, name: string, machine: NewMachine): string {
+	const lines = [`[machines.${name}]`, `role = ${JSON.stringify(machine.role)}`];
+	const network = Object.entries(machine.network ?? {}).filter(([, v]) => v);
+	if (network.length) {
+		lines.push(`network = { ${network.map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(", ")} }`);
+	} else if (machine.role === "headless") {
+		lines.push(
+			"# lan_address lets `launchpad unlock` reach the pre-boot FileVault screen.",
+			'# network = { lan_address = "192.168.1.20", jump = "user@jump-host" }',
+		);
+	}
+	const modules = Object.entries(machine.modules ?? {});
+	if (modules.length) {
+		lines.push("", `[machines.${name}.modules]`, ...modules.map(([k, v]) => `${k} = ${v}`));
+	}
+	return `${toml.trimEnd()}\n\n${lines.join("\n")}\n`;
 }
