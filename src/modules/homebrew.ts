@@ -27,6 +27,17 @@ export function parseBundleMissing(output: string): string[] {
 		);
 }
 
+/** Taps from the list that `brew trust --json=v1` doesn't report as trusted. */
+export function untrustedTaps(taps: string[], trustJson: string): string[] {
+	let trusted: string[] = [];
+	try {
+		trusted = ((JSON.parse(trustJson) as { taps?: string[] }).taps ?? []).map((t) => t.toLowerCase());
+	} catch {
+		// Unreadable output: treat every tap as untrusted, and trusting again is harmless.
+	}
+	return taps.filter((tap) => !trusted.includes(tap.toLowerCase()));
+}
+
 /** The CLI tools every machine gets. */
 export const core: Module = {
 	id: "core",
@@ -48,7 +59,8 @@ export function homebrew(allModules: () => Module[]): Module {
 		enabled: () => true,
 		steps(ctx: Context) {
 			const brewfile = join(ctx.stateDir, "Brewfile");
-			const content = renderBrewfile(collectPackages(allModules(), ctx));
+			const entries = collectPackages(allModules(), ctx);
+			const content = renderBrewfile(entries);
 			const env = { HOMEBREW_NO_ENV_HINTS: "1", HOMEBREW_NO_AUTO_UPDATE: "1" };
 			return [
 				{
@@ -70,6 +82,22 @@ export function homebrew(allModules: () => Module[]): Module {
 						await runOk(ctx.sh, [BREW, "analytics", "off"]);
 					},
 				},
+				{
+					id: "homebrew.trust",
+					title: "Third-party taps are trusted",
+					requires: ["homebrew.installed"],
+					async check() {
+						if (!entries.taps.length) return { ok: true };
+						const missing = untrustedTaps(entries.taps, (await ctx.sh.run([BREW, "trust", "--json=v1"])).stdout);
+						return missing.length ? { ok: false, detail: missing.join(", ") } : { ok: true };
+					},
+					async apply() {
+						// Homebrew 7 won't load formulae from a tap until it's trusted. Only taps that
+						// Launchpad's modules or your profile declare are trusted.
+						const missing = untrustedTaps(entries.taps, (await ctx.sh.run([BREW, "trust", "--json=v1"])).stdout);
+						await runOk(ctx.sh, [BREW, "trust", "--tap", ...missing], { env });
+					},
+				},
 				managedFile({
 					id: "homebrew.brewfile",
 					title: "Brewfile generated",
@@ -78,7 +106,7 @@ export function homebrew(allModules: () => Module[]): Module {
 				}),
 				{
 					id: "homebrew.bundle",
-					requires: ["homebrew.installed"],
+					requires: ["homebrew.trust"],
 					// Some casks (Java, Tailscale) run installers that need sudo.
 					sudo: true,
 					title: "Packages installed",

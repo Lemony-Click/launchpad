@@ -6,7 +6,7 @@ import { t3UpArgs } from "../src/modules/agents.ts";
 import { hasXcodeVersion, newestXcode } from "../src/modules/apple.ts";
 import { renderVscodeSettings } from "../src/modules/apps.ts";
 import { renderGitConfig } from "../src/modules/git.ts";
-import { parseBundleMissing, renderBrewfile } from "../src/modules/homebrew.ts";
+import { parseBundleMissing, renderBrewfile, untrustedTaps } from "../src/modules/homebrew.ts";
 import { modules } from "../src/modules/index.ts";
 import { headlessPower, parsePmset } from "../src/modules/macos.ts";
 import { renderMiseConfig } from "../src/modules/runtimes.ts";
@@ -130,6 +130,12 @@ describe("parsers", () => {
 		expect(values.autorestart).toBe("1");
 		expect(values["Sleep On Power Button"]).toBe("1");
 		expect(Object.keys(headlessPower)).toContain("autorestart");
+	});
+
+	test("brew trust", () => {
+		const json = '{"taps":["xcodesorg/made"],"formulae":[],"casks":[],"commands":[]}';
+		expect(untrustedTaps(["XcodesOrg/made", "a/b"], json)).toEqual(["a/b"]);
+		expect(untrustedTaps(["a/b"], "not json")).toEqual(["a/b"]);
 	});
 
 	test("brew bundle check", () => {
