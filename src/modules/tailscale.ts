@@ -5,7 +5,8 @@ import { BREW } from "./homebrew.ts";
 
 const DAEMON_CLI = "/opt/homebrew/bin/tailscale";
 const APP_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
-const DAEMON_PLIST = "/Library/LaunchDaemons/homebrew.mxcl.tailscale.plist";
+/** `brew services` labels: Homebrew 7 uses sh.brew.*, earlier versions homebrew.mxcl.*. */
+export const DAEMON_LABELS = ["sh.brew.tailscale", "homebrew.mxcl.tailscale"];
 
 interface TailscaleStatus {
 	BackendState?: string;
@@ -95,10 +96,11 @@ export const tailscale: Module = {
 				title: "tailscaled runs at boot, before login",
 				sudo: true,
 				async check() {
-					const loaded = await ctx.sh.run(["launchctl", "print", "system/homebrew.mxcl.tailscale"]);
-					return (await exists(DAEMON_PLIST)) && loaded.code === 0
-						? { ok: true }
-						: { ok: false, detail: "daemon not installed" };
+					let loaded = false;
+					for (const label of DAEMON_LABELS) {
+						if ((await ctx.sh.run(["launchctl", "print", `system/${label}`])).code === 0) loaded = true;
+					}
+					return loaded ? { ok: true } : { ok: false, detail: "daemon not installed" };
 				},
 				async apply() {
 					await runOk(ctx.sh, ["sudo", BREW, "services", "start", "tailscale"]);
